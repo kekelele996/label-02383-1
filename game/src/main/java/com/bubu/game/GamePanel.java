@@ -34,23 +34,23 @@ public class GamePanel extends JPanel {
     private int movesLeft;
     private GameState state;
     private boolean isAnimating;
-    
+
     // 动画相关
     private Timer animationTimer;
-    private float[][] blockOffsetY;  // 下落动画偏移
-    private float[][] blockScale;    // 消除动画缩放
+    private float[][] blockOffsetY; // 下落动画偏移
+    private float[][] blockScale; // 消除动画缩放
     private static final int ANIMATION_FPS = 60;
-    private static final float DROP_SPEED = 15f;  // 下落速度
+    private static final float DROP_SPEED = 15f; // 下落速度
     private static final float SCALE_SPEED = 0.1f; // 缩放速度
 
     public GamePanel() {
         setPreferredSize(new Dimension(700, 800));
         setBackground(BG_COLOR);
         setDoubleBuffered(true);
-        
+
         blockOffsetY = new float[GameBoard.ROWS][GameBoard.COLS];
         blockScale = new float[GameBoard.ROWS][GameBoard.COLS];
-        
+
         initGame();
         setupMouseListener();
         setupAnimationTimer();
@@ -64,8 +64,9 @@ public class GamePanel extends JPanel {
         state = GameState.PLAYING;
         isAnimating = false;
         resetAnimationState();
+        GameSave.deleteSave();
     }
-    
+
     private void resetAnimationState() {
         for (int r = 0; r < GameBoard.ROWS; r++) {
             for (int c = 0; c < GameBoard.COLS; c++) {
@@ -87,7 +88,7 @@ public class GamePanel extends JPanel {
 
     private void updateAnimation() {
         boolean stillAnimating = false;
-        
+
         for (int r = 0; r < GameBoard.ROWS; r++) {
             for (int c = 0; c < GameBoard.COLS; c++) {
                 // 下落动画
@@ -102,7 +103,7 @@ public class GamePanel extends JPanel {
                 }
             }
         }
-        
+
         if (!stillAnimating) {
             isAnimating = false;
         }
@@ -128,7 +129,8 @@ public class GamePanel extends JPanel {
             return;
         }
 
-        if (isAnimating) return;
+        if (isAnimating)
+            return;
 
         int col = (x - BOARD_OFFSET_X) / CELL_SIZE;
         int row = (y - BOARD_OFFSET_Y) / CELL_SIZE;
@@ -138,7 +140,8 @@ public class GamePanel extends JPanel {
         }
 
         Block clicked = board.getBlock(row, col);
-        if (clicked == null) return;
+        if (clicked == null)
+            return;
 
         if (selectedBlock == null) {
             selectedBlock = clicked;
@@ -158,10 +161,10 @@ public class GamePanel extends JPanel {
             board.swapBlocks(a, b);
             movesLeft--;
             repaint();
-            
+
             // 延迟处理消除，让交换先显示
             Timer delayTimer = new Timer(100, e -> {
-                ((Timer)e.getSource()).stop();
+                ((Timer) e.getSource()).stop();
                 processMatchesAnimated();
             });
             delayTimer.setRepeats(false);
@@ -171,7 +174,7 @@ public class GamePanel extends JPanel {
             board.swapBlocks(a, b);
             repaint();
             Timer swapBack = new Timer(150, e -> {
-                ((Timer)e.getSource()).stop();
+                ((Timer) e.getSource()).stop();
                 board.swapBlocks(a, b);
                 repaint();
             });
@@ -188,22 +191,22 @@ public class GamePanel extends JPanel {
         }
 
         isAnimating = true;
-        
+
         // 找到匹配的方块，设置缩放动画
         List<Block> matched = board.findMatches();
         int matchScore = board.calculateScore(matched);
         score += matchScore;
-        
+
         for (Block block : matched) {
             blockScale[block.getRow()][block.getCol()] = 0.9f; // 开始缩小
         }
-        
+
         // 等待消除动画完成后处理下落
         Timer removeTimer = new Timer(200, e -> {
-            ((Timer)e.getSource()).stop();
-            
+            ((Timer) e.getSource()).stop();
+
             board.removeMatches();
-            
+
             // 计算下落偏移
             for (int col = 0; col < GameBoard.COLS; col++) {
                 int dropCount = 0;
@@ -221,11 +224,11 @@ public class GamePanel extends JPanel {
                     }
                 }
             }
-            
+
             board.dropBlocks();
             board.fillEmpty();
             board.resetMatchedState();
-            
+
             // 设置新方块的下落动画
             for (int col = 0; col < GameBoard.COLS; col++) {
                 for (int row = 0; row < GameBoard.ROWS; row++) {
@@ -239,12 +242,12 @@ public class GamePanel extends JPanel {
                     }
                 }
             }
-            
+
             isAnimating = true;
-            
+
             // 继续检查是否有新的匹配
             Timer nextCheck = new Timer(300, e2 -> {
-                ((Timer)e2.getSource()).stop();
+                ((Timer) e2.getSource()).stop();
                 processMatchesAnimated();
             });
             nextCheck.setRepeats(false);
@@ -257,8 +260,10 @@ public class GamePanel extends JPanel {
     private void checkGameState() {
         if (score >= TARGET_SCORE) {
             state = GameState.WIN;
+            GameSave.deleteSave();
         } else if (movesLeft <= 0) {
             state = GameState.LOSE;
+            GameSave.deleteSave();
         } else if (!board.hasValidMoves()) {
             board.initBoard();
         }
@@ -269,6 +274,39 @@ public class GamePanel extends JPanel {
         repaint();
     }
 
+    public boolean saveGame() {
+        if (state != GameState.PLAYING || isAnimating) {
+            return false;
+        }
+        String boardState = GameSave.serializeBoard(board);
+        GameSave save = new GameSave(score, movesLeft, boardState);
+        return save.save();
+    }
+
+    public boolean loadGame() {
+        GameSave save = GameSave.load();
+        if (save == null) {
+            return false;
+        }
+        BlockType[][] boardState = GameSave.deserializeBoard(save.getBoardState());
+        if (boardState == null) {
+            return false;
+        }
+        board = new GameBoard();
+        board.loadBoard(boardState);
+        score = save.getScore();
+        movesLeft = save.getMovesLeft();
+        state = GameState.PLAYING;
+        selectedBlock = null;
+        isAnimating = false;
+        resetAnimationState();
+        repaint();
+        return true;
+    }
+
+    public boolean canSave() {
+        return state == GameState.PLAYING && !isAnimating;
+    }
 
     @Override
     protected void paintComponent(Graphics g) {
@@ -280,7 +318,7 @@ public class GamePanel extends JPanel {
 
         drawHeader(g2d);
         drawBoard(g2d);
-        
+
         if (state != GameState.PLAYING) {
             drawGameOver(g2d);
         } else {
@@ -331,11 +369,11 @@ public class GamePanel extends JPanel {
                     if (img != null) {
                         float scale = blockScale[row][col];
                         float offsetY = blockOffsetY[row][col];
-                        
-                        int imgSize = (int)(IMAGE_SIZE * scale);
+
+                        int imgSize = (int) (IMAGE_SIZE * scale);
                         int imgX = x + IMAGE_PADDING + (IMAGE_SIZE - imgSize) / 2;
-                        int imgY = (int)(y + IMAGE_PADDING + offsetY) + (IMAGE_SIZE - imgSize) / 2;
-                        
+                        int imgY = (int) (y + IMAGE_PADDING + offsetY) + (IMAGE_SIZE - imgSize) / 2;
+
                         if (scale > 0.1f) {
                             g2d.drawImage(img, imgX, imgY, imgSize, imgSize, this);
                         }
@@ -381,15 +419,15 @@ public class GamePanel extends JPanel {
 
         // 重新开始按钮
         int btnX = 250, btnY = 450, btnW = 200, btnH = 50;
-        
+
         // 按钮阴影
         g2d.setColor(new Color(0, 0, 0, 50));
         g2d.fillRoundRect(btnX + 3, btnY + 3, btnW, btnH, 12, 12);
-        
+
         // 按钮背景
         g2d.setColor(CELL_BORDER_COLOR);
         g2d.fillRoundRect(btnX, btnY, btnW, btnH, 12, 12);
-        
+
         // 按钮高光
         g2d.setColor(new Color(255, 255, 255, 40));
         g2d.fillRoundRect(btnX + 4, btnY + 4, btnW - 8, btnH / 2 - 4, 8, 8);
