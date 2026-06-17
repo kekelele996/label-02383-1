@@ -10,10 +10,10 @@ import java.util.logging.Logger;
  */
 public class GameBoard {
     private static final Logger logger = Logger.getLogger(GameBoard.class.getName());
-    
+
     public static final int ROWS = 8;
     public static final int COLS = 8;
-    
+
     private Block[][] blocks;
 
     public GameBoard() {
@@ -32,7 +32,7 @@ public class GameBoard {
                 blocks[row][col] = new Block(getRandomTypeAvoidMatch(row, col), row, col);
             }
         }
-        
+
         // 消除初始匹配
         while (hasMatches()) {
             removeMatches();
@@ -65,7 +65,8 @@ public class GameBoard {
         for (int c = col - 1; c >= 0 && blocks[row][c] != null && blocks[row][c].getType() == type; c--) {
             horizontalCount++;
         }
-        if (horizontalCount >= 3) return true;
+        if (horizontalCount >= 3)
+            return true;
 
         // 检查垂直方向
         int verticalCount = 1;
@@ -88,19 +89,20 @@ public class GameBoard {
      */
     public List<Block> findMatches() {
         List<Block> matched = new ArrayList<>();
-        
+
         // 检查水平匹配
         for (int row = 0; row < ROWS; row++) {
             for (int col = 0; col < COLS - 2; col++) {
-                if (blocks[row][col] == null) continue;
+                if (blocks[row][col] == null)
+                    continue;
                 BlockType type = blocks[row][col].getType();
                 int count = 1;
-                
-                while (col + count < COLS && blocks[row][col + count] != null 
-                       && blocks[row][col + count].getType() == type) {
+
+                while (col + count < COLS && blocks[row][col + count] != null
+                        && blocks[row][col + count].getType() == type) {
                     count++;
                 }
-                
+
                 if (count >= 3) {
                     for (int i = 0; i < count; i++) {
                         Block block = blocks[row][col + i];
@@ -112,19 +114,20 @@ public class GameBoard {
                 }
             }
         }
-        
+
         // 检查垂直匹配
         for (int col = 0; col < COLS; col++) {
             for (int row = 0; row < ROWS - 2; row++) {
-                if (blocks[row][col] == null) continue;
+                if (blocks[row][col] == null)
+                    continue;
                 BlockType type = blocks[row][col].getType();
                 int count = 1;
-                
-                while (row + count < ROWS && blocks[row + count][col] != null 
-                       && blocks[row + count][col].getType() == type) {
+
+                while (row + count < ROWS && blocks[row + count][col] != null
+                        && blocks[row + count][col].getType() == type) {
                     count++;
                 }
-                
+
                 if (count >= 3) {
                     for (int i = 0; i < count; i++) {
                         Block block = blocks[row + i][col];
@@ -136,7 +139,7 @@ public class GameBoard {
                 }
             }
         }
-        
+
         return matched;
     }
 
@@ -145,12 +148,13 @@ public class GameBoard {
      * 3个=10分，4个=20分，5个及以上=30分
      */
     public int calculateScore(List<Block> matched) {
-        if (matched.isEmpty()) return 0;
-        
+        if (matched.isEmpty())
+            return 0;
+
         int score = 0;
         // 按连续组计算分数
         boolean[][] counted = new boolean[ROWS][COLS];
-        
+
         // 水平方向计分
         for (int row = 0; row < ROWS; row++) {
             int col = 0;
@@ -159,27 +163,28 @@ public class GameBoard {
                     BlockType type = blocks[row][col].getType();
                     int count = 0;
                     int startCol = col;
-                    
-                    while (col < COLS && blocks[row][col] != null 
-                           && blocks[row][col].isMatched() 
-                           && blocks[row][col].getType() == type) {
+
+                    while (col < COLS && blocks[row][col] != null
+                            && blocks[row][col].isMatched()
+                            && blocks[row][col].getType() == type) {
                         count++;
                         col++;
                     }
-                    
+
                     if (count >= 3) {
                         for (int c = startCol; c < startCol + count; c++) {
                             counted[row][c] = true;
                         }
                         score += getScoreForCount(count);
-                        logger.info(String.format("水平消除 %d 个 %s，得分 %d", count, type.getDisplayName(), getScoreForCount(count)));
+                        logger.info(String.format("水平消除 %d 个 %s，得分 %d", count, type.getDisplayName(),
+                                getScoreForCount(count)));
                     }
                 } else {
                     col++;
                 }
             }
         }
-        
+
         // 垂直方向计分
         for (int col = 0; col < COLS; col++) {
             int row = 0;
@@ -188,33 +193,36 @@ public class GameBoard {
                     BlockType type = blocks[row][col].getType();
                     int count = 0;
                     int startRow = row;
-                    
-                    while (row < ROWS && blocks[row][col] != null 
-                           && blocks[row][col].isMatched() 
-                           && blocks[row][col].getType() == type) {
+
+                    while (row < ROWS && blocks[row][col] != null
+                            && blocks[row][col].isMatched()
+                            && blocks[row][col].getType() == type) {
                         count++;
                         row++;
                     }
-                    
+
                     if (count >= 3) {
                         for (int r = startRow; r < startRow + count; r++) {
                             counted[r][col] = true;
                         }
                         score += getScoreForCount(count);
-                        logger.info(String.format("垂直消除 %d 个 %s，得分 %d", count, type.getDisplayName(), getScoreForCount(count)));
+                        logger.info(String.format("垂直消除 %d 个 %s，得分 %d", count, type.getDisplayName(),
+                                getScoreForCount(count)));
                     }
                 } else {
                     row++;
                 }
             }
         }
-        
+
         return score;
     }
 
     private int getScoreForCount(int count) {
-        if (count >= 5) return 30;
-        if (count == 4) return 20;
+        if (count >= 5)
+            return 30;
+        if (count == 4)
+            return 20;
         return 10;
     }
 
@@ -237,7 +245,7 @@ public class GameBoard {
     public void dropBlocks() {
         for (int col = 0; col < COLS; col++) {
             int emptyRow = ROWS - 1;
-            
+
             // 从底部向上遍历
             for (int row = ROWS - 1; row >= 0; row--) {
                 if (blocks[row][col] != null) {
@@ -269,21 +277,22 @@ public class GameBoard {
      * 交换两个方块
      */
     public void swapBlocks(Block a, Block b) {
-        if (a == null || b == null) return;
-        
+        if (a == null || b == null)
+            return;
+
         int aRow = a.getRow(), aCol = a.getCol();
         int bRow = b.getRow(), bCol = b.getCol();
-        
+
         // 交换位置
         blocks[aRow][aCol] = b;
         blocks[bRow][bCol] = a;
-        
+
         // 更新方块的行列信息
         a.setRow(bRow);
         a.setCol(bCol);
         b.setRow(aRow);
         b.setCol(aCol);
-        
+
         logger.info(String.format("交换方块: (%d,%d) <-> (%d,%d)", aRow, aCol, bRow, bCol));
     }
 
@@ -294,13 +303,13 @@ public class GameBoard {
         if (a == null || b == null || !a.isAdjacentTo(b)) {
             return false;
         }
-        
+
         // 临时交换
         swapBlocks(a, b);
         boolean hasMatch = hasMatches();
         // 换回来
         swapBlocks(a, b);
-        
+
         return hasMatch;
     }
 
@@ -311,7 +320,7 @@ public class GameBoard {
         for (int row = 0; row < ROWS; row++) {
             for (int col = 0; col < COLS; col++) {
                 Block current = blocks[row][col];
-                
+
                 // 检查右边
                 if (col < COLS - 1) {
                     Block right = blocks[row][col + 1];
@@ -319,7 +328,7 @@ public class GameBoard {
                         return true;
                     }
                 }
-                
+
                 // 检查下边
                 if (row < ROWS - 1) {
                     Block down = blocks[row + 1][col];
@@ -357,5 +366,17 @@ public class GameBoard {
 
     public Block[][] getBlocks() {
         return blocks;
+    }
+
+    public void restoreFromTypes(BlockType[][] boardTypes) {
+        for (int row = 0; row < ROWS; row++) {
+            for (int col = 0; col < COLS; col++) {
+                if (boardTypes[row][col] != null) {
+                    blocks[row][col] = new Block(boardTypes[row][col], row, col);
+                } else {
+                    blocks[row][col] = null;
+                }
+            }
+        }
     }
 }
