@@ -54,7 +54,7 @@ public class GameMain {
         frame.add(gamePanel);
 
         // 创建菜单栏
-        JMenuBar menuBar = createMenuBar(gamePanel);
+        JMenuBar menuBar = createMenuBar(gamePanel, frame);
         frame.setJMenuBar(menuBar);
 
         // 设置窗口
@@ -62,13 +62,35 @@ public class GameMain {
         frame.setLocationRelativeTo(null); // 居中显示
         frame.setVisible(true);
 
+        // 检查是否有存档，询问是否继续
+        checkContinueGame(gamePanel, frame);
+
         logger.info("游戏窗口已创建");
+    }
+
+    private static void checkContinueGame(GamePanel gamePanel, JFrame frame) {
+        if (GameSave.hasSave()) {
+            GameSave save = GameSave.load();
+            if (save != null) {
+                String message = String.format(
+                    "发现上局存档：\n分数：%d\n剩余步数：%d\n\n是否继续上局游戏？",
+                    save.getScore(), save.getMovesLeft()
+                );
+                int choice = JOptionPane.showConfirmDialog(
+                    frame, message, "继续游戏",
+                    JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE
+                );
+                if (choice == JOptionPane.YES_OPTION) {
+                    gamePanel.loadGame();
+                }
+            }
+        }
     }
 
     /**
      * 创建菜单栏
      */
-    private static JMenuBar createMenuBar(GamePanel gamePanel) {
+    private static JMenuBar createMenuBar(GamePanel gamePanel, JFrame frame) {
         JMenuBar menuBar = new JMenuBar();
 
         // 游戏菜单
@@ -77,6 +99,30 @@ public class GameMain {
         JMenuItem newGameItem = new JMenuItem("新游戏");
         newGameItem.addActionListener(e -> gamePanel.resetGame());
         gameMenu.add(newGameItem);
+
+        JMenuItem continueItem = new JMenuItem("继续上局");
+        continueItem.addActionListener(e -> {
+            if (GameSave.hasSave()) {
+                if (gamePanel.loadGame()) {
+                    JOptionPane.showMessageDialog(frame, "已加载上局存档！", "继续游戏", JOptionPane.INFORMATION_MESSAGE);
+                } else {
+                    JOptionPane.showMessageDialog(frame, "存档加载失败！", "错误", JOptionPane.ERROR_MESSAGE);
+                }
+            } else {
+                JOptionPane.showMessageDialog(frame, "没有找到存档！", "提示", JOptionPane.INFORMATION_MESSAGE);
+            }
+        });
+        gameMenu.add(continueItem);
+
+        JMenuItem saveItem = new JMenuItem("保存游戏");
+        saveItem.addActionListener(e -> {
+            if (gamePanel.saveGame()) {
+                JOptionPane.showMessageDialog(frame, "游戏已保存！", "保存成功", JOptionPane.INFORMATION_MESSAGE);
+            } else {
+                JOptionPane.showMessageDialog(frame, "当前状态无法保存！\n请在游戏进行中且无动画时保存。", "保存失败", JOptionPane.WARNING_MESSAGE);
+            }
+        });
+        gameMenu.add(saveItem);
         
         gameMenu.addSeparator();
         

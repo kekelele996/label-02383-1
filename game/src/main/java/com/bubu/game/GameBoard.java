@@ -358,4 +358,21 @@ public class GameBoard {
     public Block[][] getBlocks() {
         return blocks;
     }
+
+    public void loadBoard(BlockType[][] boardState) {
+        if (boardState == null || boardState.length != ROWS || boardState[0].length != COLS) {
+            return;
+        }
+        for (int row = 0; row < ROWS; row++) {
+            for (int col = 0; col < COLS; col++) {
+                BlockType type = boardState[row][col];
+                if (type != null) {
+                    blocks[row][col] = new Block(type, row, col);
+                } else {
+                    blocks[row][col] = null;
+                }
+            }
+        }
+        resetMatchedState();
+    }
 }
