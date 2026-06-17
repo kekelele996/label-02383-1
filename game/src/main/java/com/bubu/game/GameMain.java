@@ -1,7 +1,6 @@
 package com.bubu.game;
 
 import javax.swing.*;
-import java.awt.*;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -62,7 +61,28 @@ public class GameMain {
         frame.setLocationRelativeTo(null); // 居中显示
         frame.setVisible(true);
 
+        // 检查是否有存档，询问是否继续
+        checkSavedGame(gamePanel);
+
         logger.info("游戏窗口已创建");
+    }
+
+    /**
+     * 检查是否有存档，询问是否继续上局
+     */
+    private static void checkSavedGame(GamePanel gamePanel) {
+        if (gamePanel.hasSavedGame()) {
+            int choice = JOptionPane.showConfirmDialog(
+                    null,
+                    "检测到上局游戏存档，是否继续？",
+                    "继续游戏",
+                    JOptionPane.YES_NO_OPTION,
+                    JOptionPane.QUESTION_MESSAGE
+            );
+            if (choice == JOptionPane.YES_OPTION) {
+                gamePanel.loadGame();
+            }
+        }
     }
 
     /**
@@ -73,13 +93,29 @@ public class GameMain {
 
         // 游戏菜单
         JMenu gameMenu = new JMenu("游戏");
-        
+
+        JMenuItem continueItem = new JMenuItem("继续游戏");
+        continueItem.addActionListener(e -> {
+            if (!gamePanel.hasSavedGame()) {
+                JOptionPane.showMessageDialog(null, "没有找到存档。", "提示", JOptionPane.INFORMATION_MESSAGE);
+            } else {
+                gamePanel.loadGame();
+            }
+        });
+        gameMenu.add(continueItem);
+
+        JMenuItem saveItem = new JMenuItem("保存游戏");
+        saveItem.addActionListener(e -> gamePanel.saveGame());
+        gameMenu.add(saveItem);
+
+        gameMenu.addSeparator();
+
         JMenuItem newGameItem = new JMenuItem("新游戏");
         newGameItem.addActionListener(e -> gamePanel.resetGame());
         gameMenu.add(newGameItem);
-        
+
         gameMenu.addSeparator();
-        
+
         JMenuItem exitItem = new JMenuItem("退出");
         exitItem.addActionListener(e -> System.exit(0));
         gameMenu.add(exitItem);

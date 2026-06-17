@@ -358,4 +358,33 @@ public class GameBoard {
     public Block[][] getBlocks() {
         return blocks;
     }
+
+    /**
+     * 从存档数据加载棋盘
+     */
+    public void loadFromSaveData(BlockType[][] boardData) {
+        if (boardData == null || boardData.length != ROWS) {
+            initBoard();
+            return;
+        }
+
+        for (int row = 0; row < ROWS; row++) {
+            if (boardData[row] == null || boardData[row].length != COLS) {
+                initBoard();
+                return;
+            }
+        }
+
+        for (int row = 0; row < ROWS; row++) {
+            for (int col = 0; col < COLS; col++) {
+                BlockType type = boardData[row][col];
+                if (type != null) {
+                    blocks[row][col] = new Block(type, row, col);
+                } else {
+                    blocks[row][col] = null;
+                }
+            }
+        }
+        logger.info("从存档加载棋盘完成");
+    }
 }
