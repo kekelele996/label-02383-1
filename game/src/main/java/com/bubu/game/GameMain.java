@@ -54,7 +54,7 @@ public class GameMain {
         frame.add(gamePanel);
 
         // 创建菜单栏
-        JMenuBar menuBar = createMenuBar(gamePanel);
+        JMenuBar menuBar = createMenuBar(gamePanel, frame);
         frame.setJMenuBar(menuBar);
 
         // 设置窗口
@@ -63,12 +63,30 @@ public class GameMain {
         frame.setVisible(true);
 
         logger.info("游戏窗口已创建");
+
+        // 启动时检测存档
+        checkAndPromptLoad(gamePanel);
+    }
+
+    private static void checkAndPromptLoad(GamePanel gamePanel) {
+        if (gamePanel.hasSave()) {
+            int choice = JOptionPane.showConfirmDialog(
+                    null,
+                    "检测到上一局游戏存档，是否继续上局？",
+                    "继续游戏",
+                    JOptionPane.YES_NO_OPTION,
+                    JOptionPane.QUESTION_MESSAGE
+            );
+            if (choice == JOptionPane.YES_OPTION) {
+                gamePanel.loadGame();
+            }
+        }
     }
 
     /**
      * 创建菜单栏
      */
-    private static JMenuBar createMenuBar(GamePanel gamePanel) {
+    private static JMenuBar createMenuBar(GamePanel gamePanel, JFrame frame) {
         JMenuBar menuBar = new JMenuBar();
 
         // 游戏菜单
@@ -77,6 +95,27 @@ public class GameMain {
         JMenuItem newGameItem = new JMenuItem("新游戏");
         newGameItem.addActionListener(e -> gamePanel.resetGame());
         gameMenu.add(newGameItem);
+
+        JMenuItem continueItem = new JMenuItem("继续游戏");
+        continueItem.addActionListener(e -> {
+            if (gamePanel.loadGame()) {
+                JOptionPane.showMessageDialog(frame, "已加载上一局游戏！", "继续游戏", JOptionPane.INFORMATION_MESSAGE);
+            } else {
+                JOptionPane.showMessageDialog(frame, "没有找到存档文件", "继续游戏", JOptionPane.WARNING_MESSAGE);
+            }
+        });
+        gameMenu.add(continueItem);
+
+        JMenuItem saveItem = new JMenuItem("保存游戏");
+        saveItem.addActionListener(e -> {
+            boolean success = gamePanel.saveGame();
+            if (success) {
+                JOptionPane.showMessageDialog(frame, "游戏已保存！", "保存游戏", JOptionPane.INFORMATION_MESSAGE);
+            } else {
+                JOptionPane.showMessageDialog(frame, "保存失败：游戏未进行中或正在动画中", "保存游戏", JOptionPane.WARNING_MESSAGE);
+            }
+        });
+        gameMenu.add(saveItem);
         
         gameMenu.addSeparator();
         

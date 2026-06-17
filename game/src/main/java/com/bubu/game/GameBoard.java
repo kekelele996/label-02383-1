@@ -358,4 +358,38 @@ public class GameBoard {
     public Block[][] getBlocks() {
         return blocks;
     }
+
+    public String[][] getBoardState() {
+        String[][] state = new String[ROWS][COLS];
+        for (int row = 0; row < ROWS; row++) {
+            for (int col = 0; col < COLS; col++) {
+                if (blocks[row][col] != null) {
+                    state[row][col] = blocks[row][col].getType().name();
+                } else {
+                    state[row][col] = null;
+                }
+            }
+        }
+        return state;
+    }
+
+    public void setBoardState(String[][] state) {
+        if (state == null || state.length != ROWS || state[0].length != COLS) {
+            return;
+        }
+        for (int row = 0; row < ROWS; row++) {
+            for (int col = 0; col < COLS; col++) {
+                if (state[row][col] != null) {
+                    try {
+                        BlockType type = BlockType.valueOf(state[row][col]);
+                        blocks[row][col] = new Block(type, row, col);
+                    } catch (IllegalArgumentException e) {
+                        blocks[row][col] = null;
+                    }
+                } else {
+                    blocks[row][col] = null;
+                }
+            }
+        }
+    }
 }
